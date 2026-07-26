@@ -3,10 +3,9 @@ import json
 from datetime import datetime
 import streamlit as st
 from dotenv import load_dotenv
-from chatbot.clients import ChatClient
+from chatbot.client import ChatClient
 from chatbot.memory import ConversationMemory
 from chatbot.cost_tracker import CostTracker
-from traitlets import default
 
 load_dotenv()
 
@@ -56,10 +55,10 @@ with st.sidebar:
 
     #Cost and Token Summary
     st.subheader("Usage Summary for this session")
-    summary = st.session_state.cost_tracker.get_summary()
+    summary = st.session_state.cost_tracker.summary()
     col1, col2 = st.columns(2)
     col1.metric("Total Tokens Used", summary["total_tokens"])
-    col2.metric("Total Cost (USD)", f"${summary['total_cost']:.6f}")
+    col2.metric("Total Cost (USD)", f"${summary['estimated_cost_usd']:.6f}")
 
     st.divider()
 
