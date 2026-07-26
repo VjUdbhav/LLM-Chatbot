@@ -17,7 +17,7 @@ PERSONAS = {
 
 MODELS = ["gpt-4o-mini", "gpt-3.5-turbo", "gpt-4o"]
 
-st.set_page_config(page_title="LLM Chatbot", page_icon="🤖", layout="wide")
+st.set_page_config(page_title="LLM Chatbot", layout="wide")
 
 if "persona" not in st.session_state:
     st.session_state.persona = "Helix-Bot"
@@ -43,7 +43,7 @@ with st.sidebar:
  
     if default_key:
         api_key = default_key
-        st.success("API key loaded securely from server configuration.")
+        st.success("API loaded successfully.")
     else:
         api_key = st.text_input(
             "OpenAI API Key",
