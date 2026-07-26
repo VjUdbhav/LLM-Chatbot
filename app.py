@@ -35,86 +35,112 @@ if "display_history" not in st.session_state:
 
 with st.sidebar:
     st.title("Settings")
-
-    api_key = st.text_input("OpenAI API Key", type="password", value=os.getenv("OPENAI_API_KEY", ""))
-
-    selected_model = st.selectbox("Select Model", MODELS, index=MODELS.index(st.session_state.model))
+ 
+    try:
+        default_key = st.secrets.get("OPENAI_API_KEY", os.getenv("OPENAI_API_KEY", ""))
+    except Exception:
+        default_key = os.getenv("OPENAI_API_KEY", "")
+ 
+    if default_key:
+        api_key = default_key
+        st.success("API key loaded securely from server configuration.")
+    else:
+        api_key = st.text_input(
+            "OpenAI API Key",
+            value="",
+            type="password",
+            help="No key configured on the server - enter one for this session only. "
+            "It is not stored or sent anywhere except directly to OpenAI.",
+        )
+ 
+    selected_model = st.selectbox("Model", MODELS, index=MODELS.index(st.session_state.model))
     if selected_model != st.session_state.model:
         st.session_state.model = selected_model
         st.session_state.cost_tracker.model = selected_model
-
-    selected_persona = st.selectbox("Select Persona", list(PERSONAS.keys()), index=list(PERSONAS.keys()).index(st.session_state.persona))
+ 
+    selected_persona = st.selectbox("Persona", list(PERSONAS.keys()))
     if selected_persona != st.session_state.persona:
         st.session_state.persona = selected_persona
         st.session_state.memory.reset(PERSONAS[selected_persona])
         st.session_state.display_history = []
-
-    st.session_state.use_tools = st.checkbox("Enable Tools", value=st.session_state.use_tools)
-
+ 
+    st.session_state.use_tools = st.checkbox(
+        "Enable tools (calculator, word counter)", value=st.session_state.use_tools
+    )
+ 
     st.divider()
-
-    #Cost and Token Summary
-    st.subheader("Usage Summary for this session")
+ 
+    st.subheader("Usage this session")
     summary = st.session_state.cost_tracker.summary()
     col1, col2 = st.columns(2)
-    col1.metric("Total Tokens Used", summary["total_tokens"])
-    col2.metric("Total Cost (USD)", f"${summary['estimated_cost_usd']:.6f}")
-
+    col1.metric("Input tokens", summary["input_tokens"])
+    col2.metric("Output tokens", summary["output_tokens"])
+    st.metric("Estimated cost", f"${summary['estimated_cost_usd']:.6f}")
+ 
     st.divider()
-
-    #Actions Section
-    if st.button("New Conversation", use_container_width=True):
+ 
+    if st.button("New Chat", use_container_width=True):
         st.session_state.memory.reset(PERSONAS[st.session_state.persona])
-        st.session_state.display_history = []
         st.session_state.cost_tracker.reset()
+        st.session_state.display_history = []
         st.rerun()
-
+ 
     if st.session_state.display_history:
-        export_history = json.dumps(st.session_state.display_history, indent=4)
-        st.download_button("Export History", 
-                           data=export_history,
-                           file_name=f"chat_history_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
-                           mime="application/json",
-                           use_container_width=True
-                           )
+        export_data = json.dumps(st.session_state.display_history, indent=2)
+        st.download_button(
+            "⬇Export chat (JSON)",
+            data=export_data,
+            file_name=f"chat_{datetime.now():%Y%m%d_%H%M%S}.json",
+            mime="application/json",
+            use_container_width=True,
+        )
+ 
 
-#Main Chat Interface
-st.title("Helix-Bot Chat Interface")
+st.title("LLM Chatbot")
 st.caption(f"Persona: **{st.session_state.persona}**  |  Model: **{st.session_state.model}**")
-
+ 
 if not api_key:
-    st.warning("Please enter your OpenAI API Key in the sidebar to start chatting.")
+    st.warning("Enter your OpenAI API key in the sidebar to start chatting.")
     st.stop()
 
-for message in st.session_state.display_history:
-    with st.chat_message(message["role"]):
-        st.markdown(message["content"])
-
-user_input = st.chat_input("Type your message here...")
-
+for msg in st.session_state.display_history:
+    with st.chat_message(msg["role"]):
+        st.markdown(msg["content"])
+ 
+user_input = st.chat_input("Type your message...")
+ 
 if user_input:
+
     with st.chat_message("user"):
         st.markdown(user_input)
     st.session_state.display_history.append({"role": "user", "content": user_input})
     st.session_state.memory.add_user_message(user_input)
+ 
 
     client = ChatClient(api_key=api_key, model=st.session_state.model)
-
+ 
     with st.chat_message("assistant"):
         placeholder = st.empty()
         full_response = ""
         try:
-            for chunk in client.stream_response(st.session_state.memory.get_history(), use_tools=st.session_state.use_tools):
+            for chunk in client.stream_response(
+                st.session_state.memory.get_history(),
+                use_tools=st.session_state.use_tools,
+            ):
                 full_response += chunk
                 placeholder.markdown(full_response + "▌")
             placeholder.markdown(full_response)
-        except Exception as e:
-            full_response = f"Error: {str(e)}"
+        except RuntimeError as e:
+            full_response = f"Error: {e}"
             placeholder.markdown(full_response)
-
+ 
 
     st.session_state.memory.add_assistant_message(full_response)
-    st.session_state.display_history.append({"role": "assistant", "content": full_response})
-    st.session_state.cost_tracker.record_usage(client.last_usage["input_tokens"], client.last_usage["output_tokens"])
-
+    st.session_state.display_history.append(
+        {"role": "assistant", "content": full_response}
+    )
+    st.session_state.cost_tracker.record_usage(
+        client.last_usage["input_tokens"], client.last_usage["output_tokens"]
+    )
     st.rerun()
+ 
