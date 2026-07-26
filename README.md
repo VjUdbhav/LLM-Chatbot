@@ -40,7 +40,7 @@ CLI without changes.
 ## Setup
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/VjUdbhav/LLM-Chatbot.git
 cd llm-chatbot
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
