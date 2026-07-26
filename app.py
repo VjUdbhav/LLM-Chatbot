@@ -3,7 +3,7 @@ import json
 from datetime import datetime
 import streamlit as st
 from dotenv import load_dotenv
-from chatbot.client import ChatbotClient
+from chatbot.clients import ChatClient
 from chatbot.memory import ConversationMemory
 from chatbot.cost_tracker import CostTracker
 from traitlets import default
@@ -99,7 +99,7 @@ if user_input:
     st.session_state.display_history.append({"role": "user", "content": user_input})
     st.session_state.memory.add_user_message(user_input)
 
-    client = ChatbotClient(api_key=api_key, model=st.session_state.model)
+    client = ChatClient(api_key=api_key, model=st.session_state.model)
 
     with st.chat_message("assistant"):
         placeholder = st.empty()
