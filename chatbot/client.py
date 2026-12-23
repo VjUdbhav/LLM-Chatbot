@@ -1,7 +1,7 @@
 import time
 import os
 from typing import Generator, Optional
-from openai import OpenAI, APIError, RateLimitError, APIConnectionError, api_key
+from openai import OpenAI, APIError, RateLimitError, APIConnectionError
 from chatbot.tools import TOOLS_SCHEMA, execute_tool_call
 
 
