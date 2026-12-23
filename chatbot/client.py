@@ -3,7 +3,9 @@ import os
 from typing import Generator, Optional
 from openai import OpenAI, APIError, RateLimitError, APIConnectionError
 from chatbot.tools import TOOLS_SCHEMA, execute_tool_call
+from dotenv import load_dotenv
 
+load_dotenv()
 
 class ChatClient:
 
