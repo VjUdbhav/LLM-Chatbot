@@ -1,14 +1,19 @@
 import time
+import os
 from typing import Generator, Optional
-from openai import OpenAI, APIError, RateLimitError, APIConnectionError
+from openai import OpenAI, APIError, RateLimitError, APIConnectionError, api_key
 from chatbot.tools import TOOLS_SCHEMA, execute_tool_call
 
 
 class ChatClient:
 
     def __init__(self, api_key: str, model: str = "gpt-4o-mini"):
-        self.client = OpenAI(api_key=api_key)
-        self.model = model
+        # Accepts either the resource endpoint or the project endpoint
+        endpoint = os.environ["AZURE_ENDPOINT"]
+        resource = endpoint.split("/api/projects")[0].split("/openai")[0].rstrip("/")
+        self.client = OpenAI(api_key=api_key, base_url=f"{resource}/openai/v1/")
+        # Azure expects your deployment name here
+        self.model = os.getenv("AZURE_DEPLOYMENT", model)
         # Populated after each stream_response() call completes, since
         # usage stats only arrive once the full response is known.
         self.last_usage = {"input_tokens": 0, "output_tokens": 0}
